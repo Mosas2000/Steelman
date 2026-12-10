@@ -119,6 +119,10 @@ export const crowdFade = z.object({
   results: z.array(z.object({ assetId, direction, fadeDirection: direction, net: z.number().int() })),
 });
 
+export const feedbackRating = z.enum(["up", "down"]);
+export const feedbackCategory = z.enum(["wrong_side", "wrong_merge", "off_topic", "stale", "other"]);
+export const feedbackResult = z.object({ recorded: z.literal(true), thesisId: id, assetId });
+
 export type Asset = z.infer<typeof asset>;
 export type AssetClass = z.infer<typeof assetClass>;
 export type Direction = z.infer<typeof direction>;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assets, assetTheses, crowdFade, messages, positionCount, smartMoney, thesisDetail, topTheses, traderStats } from "./contracts";
+import { assets, assetTheses, crowdFade, feedbackResult, messages, positionCount, smartMoney, thesisDetail, topTheses, traderStats } from "./contracts";
 import type { AssetClass, Direction } from "./contracts";
 
 const apiBase = "https://api.centaur.io/v2/";
@@ -104,6 +104,8 @@ export function createCentaurClient({
     },
     getSmartMoney: () => request("signals/smart-money", smartMoney, { limit: "50" }),
     getCrowdFade: () => request("signals/crowd-fade", crowdFade, { limit: "50" }),
+    sendFeedback: (feedback: { thesisId: number; rating: "up" | "down"; category?: "wrong_side" | "wrong_merge" | "off_topic" | "stale" | "other" }) =>
+      request("thesis-feedback", feedbackResult, undefined, feedback, 201),
   };
 }
 

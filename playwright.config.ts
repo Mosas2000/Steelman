@@ -16,6 +16,6 @@ export default defineConfig({
     command: "npm run start -- --hostname 127.0.0.1 --port 3127",
     url: baseURL,
     reuseExistingServer: false,
-    env: { CENTAUR_DATA_MODE: "fixture", CENTAUR_API_KEY: "", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { CENTAUR_DATA_MODE: "fixture", CENTAUR_API_KEY: "", STEELMAN_PUBLIC_ORIGIN: baseURL, NEXT_TELEMETRY_DISABLED: "1" },
   },
 });

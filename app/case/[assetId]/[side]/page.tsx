@@ -4,6 +4,7 @@ import { CentaurError } from "@/lib/centaur/client";
 import { assetId as assetIdSchema, direction } from "@/lib/centaur/contracts";
 import { opposite } from "@/lib/centaur/evidence";
 import { composeCase } from "@/lib/steelman/card";
+import { getLiveFeedbackConfig, issueFeedbackToken } from "@/lib/steelman/feedback";
 import { casePath, utcTime } from "@/lib/steelman/routes";
 import { getRuntime } from "@/lib/steelman/runtime";
 import { ModeBadge } from "@/app/ui/site";
@@ -44,6 +45,9 @@ export default async function CasePage({ params }: { params: Promise<{ assetId: 
 
   const card = await composeCase(runtime.source, asset, side);
   const canonicalPath = casePath(asset.id, side);
+  const feedback = getLiveFeedbackConfig();
+  const feedbackToken = card.evidence.kind !== "opposition" ? null : runtime.mode === "fixture" ? "fixture"
+    : feedback ? issueFeedbackToken({ assetId: asset.id, thesisId: card.evidence.opposition.id }, feedback.secret) : null;
   return <main id="content" className="shell case-shell">
     <header className="folio">
       <div className="folio-copy">
@@ -56,7 +60,7 @@ export default async function CasePage({ params }: { params: Promise<{ assetId: 
         <ShareLink path={canonicalPath} />
       </div>
     </header>
-    <CaseReview key={canonicalPath} card={card} mode={runtime.mode} allowReceiptReferences={runtime.allowReceiptReferences} />
+    <CaseReview key={canonicalPath} card={card} mode={runtime.mode} allowReceiptReferences={runtime.allowReceiptReferences} feedbackToken={feedbackToken} />
     <Positioning card={card} />
     <footer className="case-footer">
       <span>{card.generation?.asOfDay ? `Thesis generation: ${card.generation.asOfDay} UTC` : "Thesis generation not available"}{card.generation?.dirty ? " / update pending" : ""}</span>

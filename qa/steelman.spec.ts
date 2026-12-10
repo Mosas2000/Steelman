@@ -78,3 +78,14 @@ test("ambiguous assets require a choice and invalid links get a useful 404", asy
   expect(invalid?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This case isn't available." })).toBeVisible();
 });
+
+test("fixture feedback is explicit and never claims an upstream write", async ({ page, request }) => {
+  await page.goto("/case/900001/long");
+  await page.getByRole("button", { name: "Report issue" }).click();
+  await page.getByLabel("Issue", { exact: true }).selectOption("wrong_side");
+  await page.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByText("Fixture feedback only. Nothing was sent to Centaur.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Useful" })).toBeDisabled();
+  const crossOrigin = await request.post("/api/feedback", { headers: { origin: "https://example.com" }, data: {} });
+  expect(crossOrigin.status()).toBe(403);
+});

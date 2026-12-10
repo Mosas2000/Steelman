@@ -186,6 +186,9 @@ input.share-input { width: min(18rem, 80vw); }
 .condition { border: 1px solid var(--line); background: #181a12; padding: .85rem; }
 .condition h3 { font-size: .95rem; }
 .condition p { margin: .4rem 0 .65rem; color: var(--muted); font-size: .88rem; }
+.feedback-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .65rem; }
+.feedback-actions label { margin-bottom: 0; }
+.feedback-actions select { background: #191b13; color: var(--paper); border: 1px solid var(--line); font: inherit; padding: .35rem; }
 
 .receipt { position: sticky; top: 1rem; background: #242419; border-top: 2px solid #8c7043; min-width: 0; }
 .receipt h2 { margin-bottom: .9rem; }

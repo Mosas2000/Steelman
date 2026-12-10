@@ -5,6 +5,7 @@ import type { CaseCard, ThesisCard } from "@/lib/steelman/card";
 import type { DataMode } from "@/lib/data-mode";
 import { utcTime } from "@/lib/steelman/routes";
 import { DecisionReceipt, type PinnedCondition } from "./decision-receipt";
+import { ThesisFeedback } from "./thesis-feedback";
 
 const metric = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 
@@ -40,7 +41,9 @@ function Backers({ thesis, mode }: { thesis: ThesisCard; mode: DataMode }) {
   </section>;
 }
 
-export function CaseReview({ card, mode, allowReceiptReferences }: { card: CaseCard; mode: DataMode; allowReceiptReferences: boolean }) {
+export function CaseReview({ card, mode, allowReceiptReferences, feedbackToken }: {
+  card: CaseCard; mode: DataMode; allowReceiptReferences: boolean; feedbackToken: string | null;
+}) {
   const [flipped, setFlipped] = useState(false);
   const [pinned, setPinned] = useState<PinnedCondition | null>(null);
   const evidence = card.evidence;
@@ -101,6 +104,7 @@ export function CaseReview({ card, mode, allowReceiptReferences }: { card: CaseC
         </div>)}</div>
         <p className="support-note">These conditions belong to recorded theses. They are not price alerts or trade stops.</p>
       </section>}
+      {!flipped && feedbackToken && <ThesisFeedback token={feedbackToken} />}
     </div>
     <DecisionReceipt assetId={card.asset.id} symbol={card.asset.symbol} side={card.side} mode={mode}
       evidenceAt={card.thesisReadAt ?? card.observedAt} pinned={pinned} allowReferences={allowReceiptReferences} />
