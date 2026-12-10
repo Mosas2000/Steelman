@@ -86,7 +86,7 @@ export const fixtureSource: CaseSource = {
   },
   async getMessages(ids) {
     return { results: ids.map((id): SourceMessage => ({ id, traderId: Number(id.replace("fixture-", "")),
-      source: { platform: "X", preview: { url: null, writtenAt: at } } })) };
+      source: { platform: "X", preview: { url: id === "fixture-930001" ? "javascript:void(0)" : null, writtenAt: at } } })) };
   },
   async getTraderStats(ids, _assetId, _side, startTime, endTime) {
     const results = ids.filter((id) => id !== 930005).map((traderId) => {
