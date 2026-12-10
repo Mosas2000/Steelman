@@ -1,6 +1,6 @@
 import { CentaurError, createCentaurClient } from "../lib/centaur/client";
 import type { Asset, Direction } from "../lib/centaur/contracts";
-import { liveThesesOnSide, opposite, performanceWindow, safeSourceUrl, visibleVoices } from "../lib/centaur/evidence";
+import { readThesisEvidence } from "../lib/steelman/card";
 
 const sides = ["long", "short"] as const;
 const classes = ["crypto", "stocks", "indices", "commodities", "fx"] as const;
@@ -27,7 +27,7 @@ async function main() {
     const { results, meta } = await client.searchAssets(search);
     const exact = results.filter((asset) => asset.symbol.toUpperCase() === search
       || asset.instruments.some((instrument) => instrument.ticker.toUpperCase() === search));
-    const unique = !meta.hasMore && results.length === 1 ? results[0] : exact.length === 1 ? exact[0] : undefined;
+    const unique = !meta.hasMore ? (results.length === 1 ? results[0] : exact.length === 1 ? exact[0] : undefined) : undefined;
     if (unique) assets.set(unique.id, unique);
     else unresolved++;
   }
@@ -37,47 +37,40 @@ async function main() {
     for (const asset of results.slice(0, 20 - assets.size)) assets.set(asset.id, asset);
   }
 
-  const rows: { assetId: number; side: Direction; built: boolean; opposition: boolean; paired: boolean; source: boolean; pairedSources: boolean; scored: boolean }[] = [];
-  const time = performanceWindow(new Date());
+  type Row = { assetId: number; side: Direction; built: boolean; opposition: boolean; paired: boolean | null;
+    source: boolean | null; pairedSources: boolean | null; scored: boolean | null; fallbackWithPositions: boolean };
+  const rows: Row[] = [];
   for (const asset of assets.values()) {
     const read = await client.getAssetTheses(asset.id);
     if (read.assetId !== asset.id) throw new CentaurError("response", undefined, "ASSET_ID_MISMATCH");
     const details = new Map<number, ReturnType<typeof client.getThesis>>();
-    function detail(id: number) {
+    const source = { ...client, getAssetTheses: async () => read, getThesis(id: number) {
       const pending = details.get(id) ?? client.getThesis(id);
       details.set(id, pending);
       return pending;
-    }
+    } };
+    let hasPositions: boolean | undefined;
 
     for (const side of sides) {
-      const opposition = liveThesesOnSide(read.theses, opposite(side))[0];
-      const row = { assetId: asset.id, side, built: read.generation !== null, opposition: false, paired: false, source: false, pairedSources: false, scored: false };
+      const { evidence } = await readThesisEvidence(source, asset.id, side);
+      const row: Row = { assetId: asset.id, side, built: read.generation !== null, opposition: false, paired: null, source: null, pairedSources: null, scored: null, fallbackWithPositions: false };
       rows.push(row);
-      if (!read.generation || !opposition) continue;
-      const against = await detail(opposition.id);
-      if (against.thesis.assetId !== asset.id || !liveThesesOnSide([against.thesis], opposite(side)).length) continue;
+      if (evidence.kind === "unavailable") throw new CentaurError(evidence.reason);
+      if (evidence.kind !== "opposition") {
+        if (hasPositions === undefined) {
+          const counts = await Promise.all(sides.map((direction) => client.countOpenPositions(asset.id, direction)));
+          hasPositions = counts.some(({ count }) => count > 0);
+        }
+        row.fallbackWithPositions = hasPositions && (evidence.kind === "no-generation" || !evidence.bounded);
+        continue;
+      }
       row.opposition = true;
-      const debate = against.thesis.debate;
-      const candidateId = debate?.counterpartIds[0];
-      const candidate = candidateId ? await detail(candidateId) : null;
-      const paired = candidate && candidate.thesis.assetId === asset.id && candidate.thesis.debate?.id === debate?.id
-        && liveThesesOnSide([candidate.thesis], side).length ? candidate : null;
-      row.paired = paired !== null;
-
-      const refs = against.backers.items.flatMap((backer) => visibleVoices(backer, opposite(side)).map((reason) => reason.source?.messageId));
-      const pairedRefs = paired?.backers.items.flatMap((backer) => visibleVoices(backer, side).map((reason) => reason.source?.messageId)) ?? [];
-      const ids = [...new Set([...refs, ...pairedRefs].filter((id): id is string => !!id))];
-      if (ids.length) {
-        const { results } = await client.getMessages(ids);
-        const linked = new Set(results.filter(safeSourceUrl).map(({ id }) => id));
-        row.source = refs.some((id) => id !== undefined && linked.has(id));
-        row.pairedSources = row.source && pairedRefs.some((id) => id !== undefined && linked.has(id));
-      }
-      const traderIds = [...new Set(against.backers.items.filter((backer) => backer.counts && !backer.muted).map(({ traderId }) => traderId))];
-      if (traderIds.length) {
-        const { results } = await client.getTraderStats(traderIds, asset.id, opposite(side), time.start, time.end);
-        row.scored = results.some((trader) => trader.summary.timeBasedPerformances["7D"].coverage.scoredPositionsCount > 0);
-      }
+      row.paired = evidence.unmatchedDebate ? null : evidence.debate !== null;
+      const primary = evidence.opposition;
+      row.source = primary.sourcesUnavailable ? null : primary.backers.some((backer) => !!backer.voice?.original);
+      row.pairedSources = row.source === null || evidence.unmatchedDebate || evidence.debate?.sameSide.sourcesUnavailable ? null
+        : row.source && !!evidence.debate?.sameSide.backers.some((backer) => !!backer.voice?.original);
+      row.scored = primary.sample.kind === "unavailable" ? null : primary.backers.some((backer) => (backer.stats?.scored ?? 0) > 0);
     }
   }
 
@@ -92,9 +85,9 @@ async function main() {
     directionsWithInspectableSourceLink: rows.filter((row) => row.source).length,
     directionsWithScoredBacker: rows.filter((row) => row.scored).length,
     demoCandidateAssetIds: [...new Set(rows.filter((row) => row.paired && row.pairedSources && row.scored).map((row) => row.assetId))],
-    fallbackDirections: rows.filter((row) => !row.opposition).length,
+    fallbackCandidates: rows.filter((row) => row.fallbackWithPositions).map(({ assetId, side }) => ({ assetId, side })),
   }, null, 2));
-  console.log("This is an account-scoped sample, not an inventory. Spot-check source links manually before recording a demo.");
+  console.log("This is an account-scoped sample, not an inventory. Null means unverified or not applicable. Open candidate source links manually before recording a demo.");
 }
 
 main().catch((error: unknown) => {

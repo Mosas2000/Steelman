@@ -15,7 +15,8 @@ export type ThesisCard = Omit<Thesis, "kind" | "side" | "debate"> & {
   visibleBackerTotal: number;
   sample: Read<TraderStats["filtersApplied"]["appliedTimeRange"] | null>;
   sourcesUnavailable: boolean;
-  backers: { id: number; name: string; holding: ThesisDetail["backers"]["items"][number]["holding"]; voice: Voice | null; stats: StatsLine | null }[];
+  backers: { id: number; name: string; holding: ThesisDetail["backers"]["items"][number]["holding"]; voice: Voice | null;
+    reasonsReturned: number; reasonsTotal: number; stats: StatsLine | null }[];
 };
 
 type ThesisEvidence = { kind: "unavailable"; reason: CentaurFailure } | { kind: "no-generation" }
@@ -46,8 +47,9 @@ async function read<T>(operation: () => Promise<T>): Promise<Read<T>> {
   }
 }
 
-function validDetail(detail: ThesisDetail, requestedId: number, assetId: number, side: Direction) {
+function validDetail(detail: ThesisDetail, requestedId: number, assetId: number, generationId: number, side: Direction) {
   return detail.requestedId === requestedId && detail.thesis.id === detail.thesisId
+    && detail.generation.id === generationId && detail.generation.state === "active"
     && detail.thesis.assetId === assetId && liveThesesOnSide([detail.thesis], side).length === 1;
 }
 
@@ -81,14 +83,17 @@ export async function readThesisEvidence(source: CaseSource, assetId: number, si
   const list = await source.getAssetTheses(assetId);
   if (list.assetId !== assetId) throw new CentaurError("response", undefined, "ASSET_ID_MISMATCH");
   const common = { generation: list.generation, thesisReadAt: now().toISOString() };
-  if (!list.generation) return { ...common, evidence: { kind: "no-generation" } };
+  if (!list.generation) {
+    if (list.theses.length) throw new CentaurError("response", undefined, "INCONSISTENT_GENERATION");
+    return { ...common, evidence: { kind: "no-generation" } };
+  }
 
   const against = opposite(side);
   const winner = liveThesesOnSide(list.theses, against)[0];
   if (!winner) return { ...common, evidence: { kind: "no-opposition", bounded: list.theses.length >= 50 } };
 
   const primary = await source.getThesis(winner.id);
-  if (!validDetail(primary, winner.id, assetId, against)) throw new CentaurError("response", undefined, "THESIS_CHANGED");
+  if (!validDetail(primary, winner.id, assetId, list.generation.id, against)) throw new CentaurError("response", undefined, "THESIS_CHANGED");
   const debate = primary.thesis.debate;
   let paired: ThesisDetail | undefined;
   if (debate?.crux.trim()) {
@@ -103,7 +108,7 @@ export async function readThesisEvidence(source: CaseSource, assetId: number, si
         break;
       }
       const detail = candidate.value;
-      if (validDetail(detail, id, assetId, side) && detail.thesis.debate?.id === debate.id) {
+      if (validDetail(detail, id, assetId, list.generation.id, side) && detail.thesis.debate?.id === debate.id) {
         paired = detail;
         break;
       }
@@ -146,13 +151,13 @@ export async function readThesisEvidence(source: CaseSource, assetId: number, si
           median: coverage.scoredPositionsCount > 0 ? values.medianReturnPercentage : null,
           scored: coverage.scoredPositionsCount, sampled: coverage.sampledPositionsCount,
         } : null;
-        return { id: backer.traderId, name: backer.traderName, holding: backer.holding,
+        return { id: backer.traderId, name: backer.traderName, holding: backer.holding, reasonsReturned: backer.reasons.length, reasonsTotal: backer.reasonsTotal,
           voice: candidates.find((candidate) => candidate.original) ?? candidates[0] ?? null, stats };
       }),
     };
   });
 
-  return { ...common, evidence: { kind: "opposition", opposition: oppositionCard,
+  return { ...common, generation: { ...list.generation, dirty: list.generation.dirty || primary.generation.dirty || !!paired?.generation.dirty }, evidence: { kind: "opposition", opposition: oppositionCard,
     debate: debate && sameSideCard ? { question: debate.crux, sameSide: sameSideCard } : null,
     unmatchedDebate: debate !== null && !sameSideCard } };
 }

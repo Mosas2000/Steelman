@@ -15,7 +15,9 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "audit:coverage": "tsx --env-file-if-exists=.env.local scripts/audit-coverage.ts",
-    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "db:prune": "tsx --env-file-if-exists=.env.local scripts/prune.ts",
+    "cache:warm": "tsx --env-file-if-exists=.env.local scripts/warm-cache.ts"
   },
   "dependencies": {
     "next": "16.5.1",

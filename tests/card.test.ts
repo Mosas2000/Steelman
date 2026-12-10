@@ -78,3 +78,21 @@ test("upstream failures are not represented as no evidence or zero positioning",
   assert.deepEqual(card.positioning.long, { kind: "unavailable", reason: "unavailable" });
   assert.equal(card.thesisReadAt, null);
 });
+
+test("a generation rollover cannot relabel a retired thesis or create a cross-generation debate", async () => {
+  for (const change of ["building", "retired", "other-generation"] as const) {
+    const changedId = change === "other-generation" ? 920002 : 920001;
+    const card = await composeCase({ ...fixtureSource, async getThesis(id) {
+      const detail = await fixtureSource.getThesis(id);
+      if (id !== changedId) return detail;
+      const generation = change === "other-generation" ? { ...detail.generation, id: detail.generation.id + 1 } : { ...detail.generation, state: change };
+      return { ...detail, generation };
+    } }, eth, "long", time);
+    if (changedId === 920001) assert.deepEqual(card.evidence, { kind: "unavailable", reason: "response" });
+    else {
+      assert.equal(card.evidence.kind, "opposition");
+      assert.equal(card.evidence.debate, null);
+      assert.equal(card.evidence.unmatchedDebate, true);
+    }
+  }
+});

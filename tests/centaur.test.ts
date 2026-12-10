@@ -27,6 +27,16 @@ test("bad success payloads are response errors, not empty evidence", async () =>
   await assert.rejects(client.searchAssets("ETH"), (error) => error instanceof CentaurError && error.kind === "response");
 });
 
+test("opaque request IDs need not be safe to log for a valid read to succeed", async () => {
+  const opaque = "example:an/opaque\nrequest-id";
+  const client = createCentaurClient({ ...auth, fetcher: async () => Response.json({ success: true, requestId: opaque,
+    data: { results: [], meta: { hasMore: false } } }) });
+  assert.deepEqual(await client.searchAssets("sample"), { results: [], meta: { hasMore: false } });
+  const denied = createCentaurClient({ ...auth, fetcher: async () => Response.json({ success: false, requestId: opaque,
+    error: { code: "UNAUTHORIZED" } }, { status: 401 }) });
+  await assert.rejects(denied.searchAssets("sample"), (error) => error instanceof CentaurError && error.requestId === undefined && error.code === "UNAUTHORIZED");
+});
+
 test("upstream failures have typed statuses, safe metadata, and no automatic retry", async () => {
   for (const [status, expected] of [[401, "access"], [403, "access"], [422, "validation"], [429, "rate-limited"], [503, "unavailable"]] as const) {
     let requests = 0;

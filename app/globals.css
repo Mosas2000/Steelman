@@ -121,6 +121,7 @@ input::placeholder, textarea::placeholder { color: #a7a496; }
 .example-links { display: flex; flex-wrap: wrap; gap: .55rem 1rem; margin-top: 1.1rem; }
 .example-links a { color: var(--accent); font-size: .82rem; text-underline-offset: .2em; }
 .form-notice { margin-top: .9rem; color: var(--short); font-size: .9rem; }
+.stale-notice { margin: .65rem 0 1rem; padding: .65rem .85rem; border-left: 3px solid var(--accent); background: #30291b; color: #f2dba7; font-size: .88rem; }
 .asset-matches { border-top: 1px solid var(--line); margin-top: 1.05rem; padding-top: .9rem; }
 .asset-matches ul { padding: 0; margin: .6rem 0 0; list-style: none; }
 .asset-matches li + li { margin-top: .38rem; }

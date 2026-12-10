@@ -1,14 +1,16 @@
 import type { CaseCard } from "@/lib/steelman/card";
+import type { Observation } from "@/lib/steelman/read-cache";
 import { utcTime } from "@/lib/steelman/routes";
 
 const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 
-export function Positioning({ card }: { card: CaseCard }) {
+export function Positioning({ card, observation }: { card: CaseCard; observation?: Observation }) {
   const { long, short, smartMoney, crowdFade } = card.positioning;
   const total = long.kind === "known" && short.kind === "known" ? long.value.count + short.value.count : null;
   return <section className="positioning subpanel" aria-labelledby="positioning-heading">
     <p className="eyebrow">04 / Positioning intelligence</p>
     <h2 id="positioning-heading">How crowded is it?</h2>
+    {observation?.stale && <p className="stale-notice" role="status"><strong>Stale positioning.</strong> At least one refresh failed. Oldest included read: <time dateTime={observation.at}>{utcTime(observation.at)}</time>.</p>}
     <div className="positioning-grid">
       <div className="position-module">
         <h3>Eligible open positions</h3>
@@ -38,6 +40,6 @@ export function Positioning({ card }: { card: CaseCard }) {
         </>}
       </div>
     </div>
-    <p className="support-note">The rankings are capped. An absent asset is not a neutral or uncrowded signal.</p>
+    <p className="support-note">The rankings are capped. An absent asset is not a neutral or uncrowded signal. Each timestamp above belongs to its own source read.</p>
   </section>;
 }

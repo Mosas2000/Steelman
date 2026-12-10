@@ -34,6 +34,8 @@ function Backers({ thesis, mode }: { thesis: ThesisCard; mode: DataMode }) {
             : <span>{mode === "fixture" ? "Synthetic reason. No original post." : "Original post unavailable."}</span>}
         </div>
       </details>}
+      {!backer.voice && <p className="support-note">No inspectable reason in the returned sample.</p>}
+      {backer.reasonsReturned < backer.reasonsTotal && <p className="support-note">Reasons returned: {backer.reasonsReturned} of {backer.reasonsTotal}. Other reasons were not inspected.</p>}
     </li>)}</ul>
     <p className="support-note">{range?.startTime && range.endTime ? `Sample: ${range.startTime.slice(0, 10)} through ${range.endTime.slice(0, 10)} UTC, this asset and thesis direction. ` : ""}
       Median price move measured 7 days after recorded entry. Not realized P&amp;L.
@@ -50,6 +52,10 @@ export function CaseReview({ card, mode, allowReceiptReferences, feedbackToken }
   const full = evidence.kind === "opposition" ? evidence : null;
   const active = flipped ? full?.debate?.sameSide ?? full?.opposition : full?.opposition;
   const primarySource = active?.backers.find((backer) => backer.voice?.original)?.voice;
+  const { long, short, smartMoney, crowdFade } = card.positioning;
+  const positionTimes = [...[long, short].flatMap((read) => read.kind === "known" ? [read.value.observedAt] : []),
+    ...[smartMoney, crowdFade].flatMap((read) => read.kind === "known" ? [read.value.calculationAt] : [])];
+  const evidenceAt = card.thesisReadAt ?? positionTimes.sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
 
   return <div className="review-grid">
     <div className="review-stack">
@@ -62,14 +68,15 @@ export function CaseReview({ card, mode, allowReceiptReferences, feedbackToken }
             <div><dt>Horizon</dt><dd>{active.horizon ?? "Not recorded"}</dd></div>
             <div><dt>Importance</dt><dd>{metric.format(active.importance)}</dd></div>
           </dl>
-          <p className="brief-note">{flipped ? "The paired claim in the same debate, not a new ranking." : "Highest-ranked eligible opposing claim returned by Centaur. Importance measures support, not correctness."}</p>
+          <p className="brief-note">{flipped ? "The paired claim in the same debate, not a new ranking."
+            : `${mode === "fixture" ? "Highest-ranked opposing claim in this synthetic example." : "Highest-ranked eligible opposing claim returned by Centaur."} Importance measures support, not correctness.`}</p>
           {active.mustBeTrue && <p className="must-be-true"><strong>What must be true</strong><span>{active.mustBeTrue}</span></p>}
           {primarySource?.original ? <a className="source-cta" href={primarySource.original} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open original {primarySource.platform === "X" ? "X" : "Telegram"} post <span aria-hidden="true">&#8599;</span></a>
             : !!active.backers.length && <a className="source-cta" href="#backers">{mode === "fixture" ? "See example evidence" : "See recorded reasons"} <span aria-hidden="true">&#8595;</span></a>}
         </> : <>
           <h2>{evidence.kind === "unavailable" ? "Thesis evidence unavailable." : "Positioning only."}</h2>
-          <p className="statement">{evidence.kind === "no-generation" ? "Centaur has not built theses for this asset."
-            : evidence.kind === "no-opposition" ? `No live opposing thesis appeared in the returned results.${evidence.bounded ? " The ranking is capped; lower-ranked coverage is unknown." : ""}`
+          <p className="statement">{evidence.kind === "no-generation" ? (mode === "fixture" ? "This fixture has no thesis generation for this asset." : "Centaur has not built theses for this asset.")
+            : evidence.kind === "no-opposition" ? `${mode === "fixture" ? "No opposing thesis qualifies in this fixture." : "No live opposing thesis appeared in the returned results."}${evidence.bounded ? " The ranking is capped; lower-ranked coverage is unknown." : ""}`
               : evidence.kind === "unavailable" && evidence.reason === "rate-limited" ? "Centaur's request limit was reached. This does not mean there is no opposition."
                 : "The source could not be verified for this read. This does not mean there is no opposition."}</p>
           <p className="brief-note">Open positioning, when available, is not a substitute for a recorded argument.</p>
@@ -107,6 +114,6 @@ export function CaseReview({ card, mode, allowReceiptReferences, feedbackToken }
       {!flipped && feedbackToken && <ThesisFeedback token={feedbackToken} />}
     </div>
     <DecisionReceipt assetId={card.asset.id} symbol={card.asset.symbol} side={card.side} mode={mode}
-      evidenceAt={card.thesisReadAt ?? card.observedAt} pinned={pinned} allowReferences={allowReceiptReferences} />
+      evidenceAt={evidenceAt} pinned={pinned} allowReferences={allowReceiptReferences} />
   </div>;
 }

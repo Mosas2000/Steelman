@@ -43,7 +43,7 @@ const btcLong: Thesis = {
 };
 
 function voice(traderId: number, traderName: string, side: Direction, statement: string, holding: boolean): Backer {
-  return { traderId, traderName, counts: true, muted: false,
+  return { traderId, traderName, counts: true, muted: false, reasonsTotal: 1,
     holding: holding ? { positionId: traderId + 1000, direction: side, openedAt: at } : null,
     reasons: [{ id: traderId + 2000, side, hasQualifyingRow: true, messageWrittenAt: at, end: null,
       source: { messageId: `fixture-${traderId}`, statement, truncated: false } }],
@@ -81,7 +81,7 @@ export const fixtureSource: CaseSource = {
   async getThesis(id): Promise<ThesisDetail> {
     const record = records.find((item) => item.thesis.id === id);
     if (!record) throw new CentaurError("not-found", 404, "THESIS_NOT_FOUND");
-    return { thesisId: id, requestedId: id, mergedFromId: null, thesis: { ...record.thesis, assetId: record.assetId },
+    return { thesisId: id, requestedId: id, mergedFromId: null, generation: { id: 940001, state: "active", dirty: false }, thesis: { ...record.thesis, assetId: record.assetId },
       backers: { items: record.backers, total: record.backers.length, returned: record.backers.length } };
   },
   async getMessages(ids) {

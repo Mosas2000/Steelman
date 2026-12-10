@@ -3,10 +3,9 @@ import { assets, assetTheses, crowdFade, feedbackResult, messages, positionCount
 import type { AssetClass, Direction } from "./contracts";
 
 const apiBase = "https://api.centaur.io/v2/";
-const requestId = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/);
 const errorEnvelope = z.object({
-  requestId: requestId.optional(),
-  error: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,79}$/) }).optional(),
+  requestId: z.string().regex(/^[A-Za-z0-9_-]{1,96}$/).optional().catch(undefined),
+  error: z.object({ code: z.string().regex(/^[A-Z][A-Z0-9_]{0,79}$/) }).optional().catch(undefined),
 });
 
 export type CentaurFailure = "access" | "validation" | "not-found" | "rate-limited" | "unavailable" | "response";
@@ -74,7 +73,7 @@ export function createCentaurClient({
         parseRetryAfter(response.headers.get("retry-after")));
     }
 
-    const result = z.object({ success: z.literal(true), data: schema, requestId }).safeParse(payload);
+    const result = z.object({ success: z.literal(true), data: schema, requestId: z.string() }).safeParse(payload);
     if (response.status !== expectedStatus || !result.success) {
       throw new CentaurError("response", response.status, "UNEXPECTED_RESPONSE", identity?.requestId);
     }

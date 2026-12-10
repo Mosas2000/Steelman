@@ -63,7 +63,7 @@ test("a thin-data case shows counts without inventing an opponent or crowd signa
   await page.goto("/");
   await page.getByRole("link", { name: "See a thin-data case" }).click();
   await expect(page.getByRole("heading", { name: "Positioning only." })).toBeVisible();
-  await expect(page.getByText("Centaur has not built theses for this asset.")).toBeVisible();
+  await expect(page.getByText("This fixture has no thesis generation for this asset.")).toBeVisible();
   await expect(page.getByText("Eligible open positions")).toBeVisible();
   await expect(page.getByText("Not in the returned rankings.")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Flip perspective" })).toHaveCount(0);
@@ -83,9 +83,25 @@ test("fixture feedback is explicit and never claims an upstream write", async ({
   await page.goto("/case/900001/long");
   await page.getByRole("button", { name: "Report issue" }).click();
   await page.getByLabel("Issue", { exact: true }).selectOption("wrong_side");
+  const submitted = page.waitForResponse((response) => response.url().endsWith("/api/feedback") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Send report" }).click();
+  const response = await submitted;
+  expect(await response.request().headerValue("origin")).toBe(new URL(page.url()).origin);
+  expect(response.status()).toBe(200);
   await expect(page.getByText("Fixture feedback only. Nothing was sent to Centaur.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Useful" })).toBeDisabled();
   const crossOrigin = await request.post("/api/feedback", { headers: { origin: "https://example.com" }, data: {} });
   expect(crossOrigin.status()).toBe(403);
+});
+
+test("live mode with no publication approval does not serve fixtures or accept votes", async ({ page, request }) => {
+  const origin = "http://127.0.0.1:3128";
+  await page.goto(`${origin}/case/900001/long`);
+  await expect(page.getByRole("heading", { name: "Case unavailable." })).toBeVisible();
+  await expect(page.getByText("Public display of live Centaur data is not enabled.")).toBeVisible();
+  await expect(page.getByText("Fixture mode. Not market data.")).toHaveCount(0);
+  await expect(page.getByText("Rollup growth is not paying Ethereum.")).toHaveCount(0);
+  const feedback = await request.post(`${origin}/api/feedback`, { headers: { origin }, data: {} });
+  expect(feedback.status()).toBe(503);
+  expect(await feedback.json()).toEqual({ state: "unavailable" });
 });

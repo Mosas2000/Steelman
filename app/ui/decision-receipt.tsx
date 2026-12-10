@@ -8,7 +8,7 @@ import { utcTime } from "@/lib/steelman/routes";
 const decisions = ["Keep", "Revise", "Pass"] as const;
 type Decision = (typeof decisions)[number];
 export type PinnedCondition = { role: "opposition" | "same-side"; thesisId: number };
-type Receipt = { decision: Decision; note: string; savedAt: string; evidenceAt: string; pinned: PinnedCondition | null };
+type Receipt = { decision: Decision; note: string; savedAt: string; evidenceAt: string | null; pinned: PinnedCondition | null };
 const receiptEvent = "steelman-receipt";
 
 function subscribe(listener: () => void) {
@@ -26,7 +26,7 @@ function parseReceipt(raw: string | null): Receipt | null {
     const value = JSON.parse(raw);
     if (!decisions.includes(value?.decision) || typeof value.note !== "string" || value.note.length > 400
       || typeof value.savedAt !== "string" || !Number.isFinite(Date.parse(value.savedAt))
-      || typeof value.evidenceAt !== "string" || !Number.isFinite(Date.parse(value.evidenceAt))) return null;
+      || (value.evidenceAt !== null && (typeof value.evidenceAt !== "string" || !Number.isFinite(Date.parse(value.evidenceAt))))) return null;
     const pinned = value.pinned;
     return { decision: value.decision, note: value.note, savedAt: value.savedAt, evidenceAt: value.evidenceAt,
       pinned: (pinned?.role === "opposition" || pinned?.role === "same-side") && Number.isSafeInteger(pinned.thesisId) ? pinned : null };
@@ -36,7 +36,7 @@ function parseReceipt(raw: string | null): Receipt | null {
 }
 
 export function DecisionReceipt({ assetId, symbol, side, mode, pinned, evidenceAt, allowReferences }: {
-  assetId: number; symbol: string; side: Direction; mode: DataMode; pinned: PinnedCondition | null; evidenceAt: string; allowReferences: boolean;
+  assetId: number; symbol: string; side: Direction; mode: DataMode; pinned: PinnedCondition | null; evidenceAt: string | null; allowReferences: boolean;
 }) {
   const key = `steelman:receipt:v1:${mode}:${assetId}:${side}`;
   const raw = useSyncExternalStore(subscribe, () => {
@@ -77,7 +77,7 @@ export function DecisionReceipt({ assetId, symbol, side, mode, pinned, evidenceA
     {saved && <div className="saved-receipt" aria-label="Saved private receipt">
       <p className="eyebrow">Past observation / {saved.decision}</p>
       <p>Saved <time dateTime={saved.savedAt}>{utcTime(saved.savedAt)}</time></p>
-      <p>Evidence checked <time dateTime={saved.evidenceAt}>{utcTime(saved.evidenceAt)}</time></p>
+      {saved.evidenceAt ? <p>Evidence as of <time dateTime={saved.evidenceAt}>{utcTime(saved.evidenceAt)}</time></p> : <p>No verified evidence was available.</p>}
       {allowReferences && saved.pinned && <p>Saved pin: {saved.pinned.role === "opposition" ? "opposition" : "same-side"} thesis #{saved.pinned.thesisId}.</p>}
       {saved.note && <p className="saved-note">{saved.note}</p>}
       <button type="button" className="pin-button" onClick={forget}>Remove receipt</button>

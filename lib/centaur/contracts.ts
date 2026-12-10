@@ -59,7 +59,8 @@ export const backer = z.object({
   counts: z.boolean(),
   muted: z.boolean(),
   holding: z.object({ positionId: id, direction, openedAt: timestamp }).nullable(),
-  reasons: z.array(backerReason),
+  reasonsTotal: count,
+  reasons: z.array(backerReason).max(3),
 });
 
 // Only the first detail page is requested, so thesis and backers must be present.
@@ -67,6 +68,7 @@ export const thesisDetail = z.object({
   requestedId: id,
   thesisId: id,
   mergedFromId: id.nullable(),
+  generation: z.object({ id, state: z.enum(["building", "active", "retired"]), dirty: z.boolean() }),
   thesis: thesis.extend({ assetId }),
   backers: z.object({ items: z.array(backer), total: count, returned: count }),
 });

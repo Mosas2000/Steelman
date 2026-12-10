@@ -13,7 +13,9 @@ export async function POST(request: Request) {
   const mode = parseDataMode(process.env.CENTAUR_DATA_MODE);
   const settings = getLiveFeedbackConfig();
   if (mode === "live" && !settings) return reply("unavailable", 503);
-  const origin = settings?.origin ?? process.env.STEELMAN_PUBLIC_ORIGIN ?? new URL(request.url).origin;
+  // Next can normalize a loopback request URL to localhost. Only the write-free fixture route uses Host.
+  const url = new URL(request.url);
+  const origin = settings?.origin ?? (process.env.STEELMAN_PUBLIC_ORIGIN?.trim() || `${url.protocol}//${request.headers.get("host") ?? url.host}`);
   if (!isSameOrigin(request, origin)) return reply("invalid", 403);
   const input = await readFeedback(request);
   if (!input) return reply("invalid", 400);
