@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assets, assetTheses, messages, thesisDetail, topTheses, traderStats } from "./contracts";
+import { assets, assetTheses, crowdFade, messages, positionCount, smartMoney, thesisDetail, topTheses, traderStats } from "./contracts";
 import type { AssetClass, Direction } from "./contracts";
 
 const apiBase = "https://api.centaur.io/v2/";
@@ -92,6 +92,18 @@ export function createCentaurClient({
     getMessages: (ids: string[]) => request("messages", messages, { ids: ids.join(","), limit: String(ids.length) }),
     getTraderStats: (ids: number[], assetId: number, direction: Direction, startTime: string, endTime: string) =>
       request("traders/stats", traderStats, { traderIds: ids.join(","), assetIds: String(assetId), direction, startTime, endTime }),
+    async countOpenPositions(assetId: number, direction: Direction) {
+      const { context } = await request("positions/query", positionCount, undefined, {
+        positions: { assetIds: [assetId], state: "open", direction }, result: { kind: "count" },
+      });
+      if (context.selection.assetIds.length !== 1 || context.selection.assetIds[0] !== assetId
+        || context.selection.direction !== direction || !context.completeness.complete || context.completeness.unknownMatchPositions !== 0) {
+        throw new CentaurError("response", undefined, "POSITION_SELECTION_INCOMPLETE");
+      }
+      return { count: context.completeness.matchingPositions, observedAt: context.freshness.positionReadAt };
+    },
+    getSmartMoney: () => request("signals/smart-money", smartMoney, { limit: "50" }),
+    getCrowdFade: () => request("signals/crowd-fade", crowdFade, { limit: "50" }),
   };
 }
 

@@ -73,6 +73,7 @@ export const thesisDetail = z.object({
 
 export const sourceMessage = z.object({
   id: z.string(),
+  traderId: id,
   source: z.object({
     platform: z.enum(["X", "TELEGRAM"]),
     preview: z.object({ url: z.string().nullable(), writtenAt: timestamp }),
@@ -96,6 +97,26 @@ export const traderStats = z.object({
       }),
     }),
   })),
+});
+
+export const positionCount = z.object({
+  context: z.object({
+    selection: z.object({ assetIds: z.array(assetId), state: z.literal("open"), direction }),
+    completeness: z.object({ kind: z.literal("count"), complete: z.boolean(), matchingPositions: count, unknownMatchPositions: count }),
+    freshness: z.object({ positionReadAt: timestamp }),
+  }),
+});
+
+const cohort = z.object({ direction, netPercent: z.number().nullable(), eligibleCount: count });
+
+export const smartMoney = z.object({
+  calculationAt: timestamp,
+  results: z.array(z.object({ assetId, gap: z.number().nullable(), smart: cohort, crowd: cohort })),
+});
+
+export const crowdFade = z.object({
+  calculationAt: timestamp,
+  results: z.array(z.object({ assetId, direction, fadeDirection: direction, net: z.number().int() })),
 });
 
 export type Asset = z.infer<typeof asset>;

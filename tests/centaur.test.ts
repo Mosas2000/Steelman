@@ -57,7 +57,7 @@ test("network failures and missing keys never fabricate data", async () => {
 
 test("source URLs must point to a public post on their stated platform", () => {
   const source = (url: string, platform: SourceMessage["source"]["platform"] = "X") => safeSourceUrl({
-    id: "sample", source: { platform, preview: { url, writtenAt: "2026-12-09T00:00:00Z" } },
+    id: "sample", traderId: 1, source: { platform, preview: { url, writtenAt: "2026-12-09T00:00:00Z" } },
   });
   assert.equal(source("https://x.com/sample/status/42?s=20"), "https://x.com/sample/status/42");
   assert.equal(source("https://t.me/s/sample/42", "TELEGRAM"), "https://t.me/s/sample/42");
@@ -71,4 +71,20 @@ test("performance sample uses complete UTC days", () => {
   assert.deepEqual(performanceWindow(new Date("2026-12-10T16:30:00Z")), {
     start: "2025-12-10T00:00:00.000Z", end: "2026-12-09T23:59:59.999Z",
   });
+});
+
+test("position counts query the complete eligible open book per side without prices", async () => {
+  const client = createCentaurClient({ ...auth, fetcher: async (input, init) => {
+    assert.equal(String(input), "https://api.centaur.io/v2/positions/query");
+    assert.equal(init?.method, "POST");
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      positions: { assetIds: [3], state: "open", direction: "short" }, result: { kind: "count" },
+    });
+    return success({ context: {
+      selection: { assetIds: [3], state: "open", direction: "short" },
+      completeness: { kind: "count", complete: true, matchingPositions: 14, unknownMatchPositions: 0 },
+      freshness: { positionReadAt: "2026-12-09T00:00:00Z" },
+    } });
+  } });
+  assert.deepEqual(await client.countOpenPositions(3, "short"), { count: 14, observedAt: "2026-12-09T00:00:00Z" });
 });
