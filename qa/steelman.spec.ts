@@ -9,13 +9,21 @@ test("search opens an opposing case and renders sample evidence as text", async 
   await expect(page.getByRole("heading", { name: "Rollup growth is not paying Ethereum." })).toBeVisible();
   await expect(page.getByText("Tracked open short")).toBeVisible();
   await expect(page.getByText("21/28 scored")).toBeVisible();
-  const evidence = page.locator("details").filter({ hasText: "Read example evidence from Harbor Desk" });
-  await evidence.locator("summary").click();
-  const voice = evidence.getByText("I would compare", { exact: false });
+  const evidenceLink = page.getByRole("article").getByRole("link", { name: "See backers and reasons" });
+  await expect(evidenceLink).toHaveAttribute("href", "#backers");
+  await evidenceLink.focus();
+  await evidenceLink.press("Enter");
+  const panel = page.getByRole("region", { name: "Who backs this case" });
+  await expect(panel).toBeFocused();
+  const harbor = panel.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Harbor Desk" }) });
+  const fieldNote = panel.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Field Note Research" }) });
+  const voice = harbor.getByText("I would compare", { exact: false });
+  await expect(voice).toBeVisible();
+  await expect(fieldNote.getByText(/Processing more transactions per batch/)).toBeVisible();
   await expect(voice).toContainText("<b>weekly settlement fees</b>");
   await expect(voice.locator("b")).toHaveCount(0);
   await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
-  await expect(evidence.getByText("Synthetic reason. No original post.")).toBeVisible();
+  await expect(harbor.getByText("Synthetic reason. No original post.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -29,6 +37,11 @@ test("flip keeps the same crux; a fresh trade direction reranks", async ({ page 
   await expect(question).toBeVisible();
   await expect(page.getByRole("heading", { name: "Settlement demand will catch up to usage." })).toBeVisible();
   await expect(page).toHaveURL(/\/case\/900001\/long$/);
+  await page.getByRole("article").getByRole("link", { name: "See backers and reasons" }).click();
+  const panel = page.getByRole("region", { name: "Who backs this case" });
+  await expect(panel.getByRole("heading", { name: "Birch Research" })).toBeVisible();
+  await expect(panel.getByText(/A cheaper settlement layer/)).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Harbor Desk" })).toHaveCount(0);
   await page.getByRole("link", { name: "Review short instead" }).click();
   await expect(page.getByRole("heading", { name: "Stablecoin settlement is the stronger demand story." })).toBeVisible();
 });
@@ -67,6 +80,7 @@ test("a thin-data case shows counts without inventing an opponent or crowd signa
   await expect(page.getByText("Eligible open positions")).toBeVisible();
   await expect(page.getByText("Not in the returned rankings.")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Flip perspective" })).toHaveCount(0);
+  await expect(page.getByRole("article").getByRole("link")).toHaveCount(0);
 });
 
 test("ambiguous assets require a choice and invalid links get a useful 404", async ({ page }) => {

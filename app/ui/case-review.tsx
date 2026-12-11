@@ -11,10 +11,10 @@ const metric = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 
 function Backers({ thesis, mode }: { thesis: ThesisCard; mode: DataMode }) {
   const range = thesis.sample.kind === "known" ? thesis.sample.value : null;
-  return <section className="subpanel" aria-labelledby="backers-heading" id="backers">
-    <p className="eyebrow">Voices / Positions / Evidence</p>
+  return <section className="subpanel" aria-labelledby="backers-heading" id="backers" tabIndex={-1}>
+    <p className="eyebrow">{thesis.side} thesis / Backer evidence</p>
     <h2 id="backers-heading">Who backs this case</h2>
-    <p className="support-note">{thesis.backerCount} counting backers. Showing {thesis.backers.length} of {thesis.visibleBackerTotal} visible. A recorded view is not a position.</p>
+    <p className="support-note">{thesis.backerCount} counting backers. Showing {thesis.backers.length} of {thesis.visibleBackerTotal} visible. A reason may support only part of the thesis. A recorded view is not a position.</p>
     {thesis.sourcesUnavailable && <p className="support-note">Original-source lookup is temporarily unavailable.</p>}
     <ul className="backer-list">{thesis.backers.map((backer) => <li key={backer.id}>
       <div className="backer-line">
@@ -24,16 +24,15 @@ function Backers({ thesis, mode }: { thesis: ThesisCard; mode: DataMode }) {
           <span>{backer.stats ? `${backer.stats.scored}/${backer.stats.sampled} scored${backer.stats.scored > 0 && backer.stats.scored < 5 ? " / thin sample" : ""}` : "Sample unavailable"}</span>
         </div>
       </div>
-      {backer.voice && <details className="evidence-voice">
-        <summary>{mode === "fixture" ? `Read example evidence from ${backer.name}` : `Read recorded reason from ${backer.name}`}</summary>
-        <p className="voice-text">{backer.voice.statement}</p>
+      {backer.voice && <div className="evidence-voice">
+        <p className="voice-text"><span className="voice-label">{mode === "fixture" ? "Example reason" : "Recorded reason"}</span>{backer.voice.statement}</p>
         <div className="voice-meta">
           <time dateTime={backer.voice.writtenAt}>{utcTime(backer.voice.writtenAt)}</time>
           {backer.voice.truncated && <span>Centaur shortened this reason.</span>}
-          {backer.voice.original ? <a href={backer.voice.original} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open original {backer.voice.platform === "X" ? "X" : "Telegram"} post <span aria-hidden="true">&#8599;</span></a>
+          {backer.voice.original ? <a href={backer.voice.original} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Read {backer.name}&apos;s post on {backer.voice.platform === "X" ? "X" : "Telegram"} <span aria-hidden="true">&#8599;</span></a>
             : <span>{mode === "fixture" ? "Synthetic reason. No original post." : "Original post unavailable."}</span>}
         </div>
-      </details>}
+      </div>}
       {!backer.voice && <p className="support-note">No inspectable reason in the returned sample.</p>}
       {backer.reasonsReturned < backer.reasonsTotal && <p className="support-note">Reasons returned: {backer.reasonsReturned} of {backer.reasonsTotal}. Other reasons were not inspected.</p>}
     </li>)}</ul>
@@ -51,7 +50,6 @@ export function CaseReview({ card, mode, allowReceiptReferences, feedbackToken }
   const evidence = card.evidence;
   const full = evidence.kind === "opposition" ? evidence : null;
   const active = flipped ? full?.debate?.sameSide ?? full?.opposition : full?.opposition;
-  const primarySource = active?.backers.find((backer) => backer.voice?.original)?.voice;
   const { long, short, smartMoney, crowdFade } = card.positioning;
   const positionTimes = [...[long, short].flatMap((read) => read.kind === "known" ? [read.value.observedAt] : []),
     ...[smartMoney, crowdFade].flatMap((read) => read.kind === "known" ? [read.value.calculationAt] : [])];
@@ -71,8 +69,8 @@ export function CaseReview({ card, mode, allowReceiptReferences, feedbackToken }
           <p className="brief-note">{flipped ? "The paired claim in the same debate, not a new ranking."
             : `${mode === "fixture" ? "Highest-ranked opposing claim in this synthetic example." : "Highest-ranked eligible opposing claim returned by Centaur."} Importance measures support, not correctness.`}</p>
           {active.mustBeTrue && <p className="must-be-true"><strong>What must be true</strong><span>{active.mustBeTrue}</span></p>}
-          {primarySource?.original ? <a className="source-cta" href={primarySource.original} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open original {primarySource.platform === "X" ? "X" : "Telegram"} post <span aria-hidden="true">&#8599;</span></a>
-            : !!active.backers.length && <a className="source-cta" href="#backers">{mode === "fixture" ? "See example evidence" : "See recorded reasons"} <span aria-hidden="true">&#8595;</span></a>}
+          {active.backers.length ? <a className="source-cta" href="#backers">{active.backers.some((backer) => backer.voice) ? "See backers and reasons" : "See named backers"} <span aria-hidden="true">&#8595;</span></a>
+            : <p className="brief-note">No named backers in the returned sample.</p>}
         </> : <>
           <h2>{evidence.kind === "unavailable" ? "Thesis evidence unavailable." : "Positioning only."}</h2>
           <p className="statement">{evidence.kind === "no-generation" ? (mode === "fixture" ? "This fixture has no thesis generation for this asset." : "Centaur has not built theses for this asset.")
