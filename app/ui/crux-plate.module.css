@@ -1,0 +1,88 @@
+.instrument {
+  grid-area: plate;
+  align-self: center;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #535345;
+  background: #23251d;
+  box-shadow: 0 1.3rem 2.8rem -1.4rem #000b;
+}
+
+.nameplate, .legend { display: flex; align-items: center; gap: .8rem; padding: .8rem clamp(.8rem, 2vw, 1.5rem); }
+.nameplate { border-bottom: 1px solid #45473a; }
+.index, .study, .scale, .reading span { font: 600 .68rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+.index { color: var(--accent); padding-right: .8rem; border-right: 1px solid #5d5c4e; }
+.title { color: var(--paper); font: italic 1.3rem/1 var(--serif); }
+.study { color: var(--muted); margin-left: auto; }
+
+.housing { display: block; padding: clamp(.55rem, 1.35vw, 1rem) clamp(.55rem, 1.35vw, 1rem) 0; background: #292b23; cursor: pointer; }
+.aperture {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--blades), minmax(0, 1fr));
+  aspect-ratio: 600 / 320;
+  perspective: 1150px;
+  overflow: hidden;
+  background: repeating-linear-gradient(0deg, transparent 0 5px, #32362a 5px 6px), #11160f;
+  outline: 1px solid #0e130e;
+}
+
+.blade { position: relative; transform-style: preserve-3d; transform: rotateY(0deg); }
+/* Each blade crops the same two-face engraving, keeping both images aligned at rest. */
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-image: url("/crux-plate.svg");
+  background-size: calc(var(--blades) * 100%) 200%;
+  background-position-x: var(--cut);
+  background-repeat: no-repeat;
+  box-shadow: inset 1px 0 #0c100d52, inset -1px 0 #eee9c51f;
+}
+.front { background-position-y: 0%; transform: translateZ(1px) scaleY(var(--intent-y, 1)); }
+.back { background-position-y: 100%; transform: rotateY(180deg) translateZ(1px); }
+.toggle:checked ~ .housing .blade { transform: rotateY(180deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .blade {
+    transition: transform 760ms cubic-bezier(.45, .02, .2, 1);
+    transition-delay: calc((var(--blades) - 1 - var(--i)) * 34ms);
+  }
+  .toggle:checked ~ .housing .blade { transition-delay: calc(var(--i) * 34ms); }
+}
+
+.scale { display: flex; align-items: center; gap: .6rem; height: 1.55rem; color: #c1c0b0; font-size: .58rem; }
+.scale i { flex: 1; height: 5px; border-bottom: 1px solid #67695b; background: repeating-linear-gradient(90deg, #858677 0 1px, transparent 1px calc(100% / 30)); }
+.legend { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-top: 1px solid #45473a; padding-block: .95rem 1.05rem; }
+.reading { display: grid; }
+.reading > div { grid-area: 1 / 1; }
+.reading span { display: block; color: var(--accent); }
+.reading p { margin: .22rem 0 0; font: 400 clamp(1.15rem, 2.4vw, 1.65rem)/1.12 var(--serif); letter-spacing: -.035em; }
+.countercase, .toggle:checked ~ .legend .intent { visibility: hidden; }
+.toggle:checked ~ .legend .countercase { visibility: visible; }
+.toggle { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .45rem .65rem;
+  border: 1px solid #777360;
+  color: var(--paper);
+  background: #1b1d16;
+  cursor: pointer;
+  font: 600 .74rem/1.25 var(--mono);
+}
+.handle svg { color: var(--accent); }
+.handle:hover { border-color: var(--accent); }
+.toggle:focus-visible ~ .legend .handle { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 30rem) {
+  .legend { gap: .6rem; }
+  .reading p { font-size: 1.14rem; }
+  .handle { padding-inline: .45rem; }
+  .handle svg { width: 1.1rem; }
+}

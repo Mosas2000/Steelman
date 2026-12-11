@@ -4,6 +4,7 @@ import { CentaurError } from "@/lib/centaur/client";
 import type { Asset } from "@/lib/centaur/contracts";
 import { casePath, readIntent } from "@/lib/steelman/routes";
 import { getRuntime } from "@/lib/steelman/runtime";
+import { CruxPlate } from "./ui/crux-plate";
 import { ModeBadge } from "./ui/site";
 
 export const dynamic = "force-dynamic";
@@ -33,25 +34,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     <main id="content" className="shell landing">
       <section className="desk" aria-label="Trade premortem">
         <div className="hero-copy">
-          <p className="eyebrow ruled">THE PRE-TRADE DESK</p>
+          <div className="hero-meta"><p className="eyebrow ruled">The pre-trade desk</p><ModeBadge mode={runtime.mode} /></div>
           <h1>Read the<br />other <em>side.</em></h1>
-          <p className="intro">The strongest recorded case against a trade you&apos;re considering. Read the argument, check who backs it, and decide what would change your mind.</p>
-          <ModeBadge mode={runtime.mode} />
+          <p className="intro">Before you go long or short, read the strongest recorded case against your trade. Then decide what would change your mind.</p>
         </div>
         <section className="case-entry" aria-labelledby="entry-heading">
-          <p className="eyebrow">01 / Draft a trade</p>
-          <h2 id="entry-heading">Pressure-test your side.</h2>
+          <h2 className="visually-hidden" id="entry-heading">Pressure-test your side.</h2>
           <form action="/" method="get">
-            <label className="field-label" htmlFor="asset">Asset</label>
-            <input id="asset" name="asset" type="search" defaultValue={intent.asset} placeholder="e.g. ETH or Bitcoin" maxLength={64} autoComplete="off" spellCheck={false} required />
-            <p className="field-hint">Ticker, asset name, or a trade like <span>short ETH</span></p>
-            <fieldset className="directions">
-              <legend className="field-label">Direction</legend>
-              <div className="direction-options">
-                <label><input type="radio" name="side" value="long" defaultChecked={intent.side === "long"} /><span>Long <i aria-hidden="true">&#8599;</i></span></label>
-                <label><input type="radio" name="side" value="short" defaultChecked={intent.side === "short"} /><span>Short <i aria-hidden="true">&#8600;</i></span></label>
+            <div className="entry-fields">
+              <div>
+                <label className="field-label" htmlFor="asset">Asset</label>
+                <input id="asset" name="asset" type="search" defaultValue={intent.asset} placeholder="ETH or Bitcoin" aria-describedby="asset-hint" maxLength={64} autoComplete="off" spellCheck={false} required />
               </div>
-            </fieldset>
+              <fieldset className="directions">
+                <legend className="field-label">Direction</legend>
+                <div className="direction-options">
+                  <label><input type="radio" name="side" value="long" defaultChecked={intent.side === "long"} /><span>Long <i aria-hidden="true">&#8599;</i></span></label>
+                  <label><input type="radio" name="side" value="short" defaultChecked={intent.side === "short"} /><span>Short <i aria-hidden="true">&#8600;</i></span></label>
+                </div>
+              </fieldset>
+            </div>
+            <p className="field-hint" id="asset-hint">Ticker, asset name, or a trade like <span>short ETH</span></p>
             <button className="primary-button" type="submit" disabled={!runtime.source}>Open countercase <span aria-hidden="true">&#8594;</span></button>
           </form>
           {message && <p className="form-notice" role="status">{message}</p>}
@@ -70,6 +73,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             <Link href={casePath(900003, "long")} prefetch={false}>See a thin-data case <span aria-hidden="true">&#8599;</span></Link>
           </div>}
         </section>
+        <CruxPlate introduce={!intent.asset && !runtime.blocked} />
       </section>
       <section id="method" className="method" aria-labelledby="method-heading">
         <div><p className="eyebrow">THE METHOD</p><h2 id="method-heading">Evidence, not a verdict.</h2></div>
