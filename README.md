@@ -2,7 +2,7 @@
 
 Before taking a trade, can you explain the best recorded argument against it? Steelman finds that argument in [Centaur's thesis data](https://docs.centaur.io/guides/rest/theses), distinguishes the people who voiced it from those with a tracked position, and lets you record **Keep, Revise, or Pass**. It does not write a thesis, predict a price, or send an order.
 
-**Status:** The complete review flow runs locally without an account. Fixtures are synthetic and visibly labeled. Live coverage, production deployment, and a genuine Centaur feedback confirmation are release checks, not claims made by the fixture demo.
+**Status:** The complete review flow runs locally without an account. Fixtures are synthetic and visibly labeled. Centaur has approved public share pages, backer-reason summaries, and recording for the challenge demo. Uncached live verification has passed locally for `XRP short` and the `4 / long` positioning-only fallback. Production deployment and a genuine feedback confirmation remain release checks.
 
 ## Start locally
 
@@ -54,6 +54,12 @@ The deterministic composition is in [`lib/steelman/card.ts`](lib/steelman/card.t
 | `CENTAUR_THESIS_CACHE_APPROVED=true` | Additionally allows normalized thesis, reason and backer storage. Ineffective without approved shared caching. |
 | `CENTAUR_FEEDBACK_ENABLED=true` | Enables real feedback only with approved live display, database, key, public origin and signing secret. Do **not** enable for automated tests. |
 | `STEELMAN_PUBLIC_ORIGIN`, `STEELMAN_FEEDBACK_SECRET` | Exact canonical HTTPS origin (HTTP allowed on loopback) and a random, stable, server-only secret of at least 32 characters. Use the same secret on every instance. |
+
+### Deploy the uncached public demo
+
+Vercel is a direct fit for Next.js. After authenticating in the browser, set these **server-only** production variables in the project dashboard: `CENTAUR_DATA_MODE=live`, `CENTAUR_PUBLIC_DATA_APPROVED=true`, `CENTAUR_API_KEY` (paste in the dashboard, never commit it), and `CENTAUR_FEEDBACK_ENABLED=false`. Also set `CENTAUR_CACHE_APPROVED=false` and `CENTAUR_THESIS_CACHE_APPROVED=false`; leave `DATABASE_URL` unset. Deploy with `npx vercel --prod` from this directory. `.vercelignore` keeps local env files and generated artifacts out of the upload.
+
+After deployment, open `/case/3/short` and `/case/4/long` on the public origin. Open **Copy case link** in a private window and confirm the public case appears without the private receipt. Recheck that the `XRP short` heading and sources still reflect the current daily thesis generation before recording. Do not enable feedback or caching for the demo.
 
 ## Database, quota and deployment
 
