@@ -65,6 +65,44 @@ test("network failures and missing keys never fabricate data", async () => {
   await assert.rejects(unconfigured.searchAssets("BTC"), { code: "KEY_REQUIRED" });
 });
 
+test("live reads retry one transient response or upstream failure", async () => {
+  let attempts = 0;
+  const client = createCentaurClient({ ...auth, retries: 1, retryDelayMs: 1, fetcher: async () => {
+    attempts++;
+    if (attempts === 1) return Response.json({ success: false, error: { code: "UPSTREAM_UNAVAILABLE" } }, { status: 503 });
+    return success({ results: [], meta: { hasMore: false } });
+  } });
+  assert.deepEqual(await client.searchAssets("sample"), { results: [], meta: { hasMore: false } });
+  assert.equal(attempts, 2);
+
+  attempts = 0;
+  const malformed = createCentaurClient({ ...auth, retries: 1, retryDelayMs: 1, fetcher: async () => {
+    attempts++;
+    return attempts === 1 ? success({ wrong: true }) : success({ results: [], meta: { hasMore: false } });
+  } });
+  assert.deepEqual(await malformed.searchAssets("sample"), { results: [], meta: { hasMore: false } });
+  assert.equal(attempts, 2);
+});
+
+test("rate limits, access errors, validation errors, and feedback writes are never retried", async () => {
+  for (const status of [401, 403, 422, 429]) {
+    let attempts = 0;
+    const client = createCentaurClient({ ...auth, retries: 1, retryDelayMs: 1, fetcher: async () => {
+      attempts++;
+      return Response.json({ success: false, error: { code: "TEST" } }, { status });
+    } });
+    await assert.rejects(client.searchAssets("sample"));
+    assert.equal(attempts, 1);
+  }
+  let writes = 0;
+  const feedback = createCentaurClient({ ...auth, retries: 1, retryDelayMs: 1, fetcher: async () => {
+    writes++;
+    return Response.json({ success: false, error: { code: "UPSTREAM_UNAVAILABLE" } }, { status: 503 });
+  } });
+  await assert.rejects(feedback.sendFeedback({ thesisId: 1, rating: "up" }));
+  assert.equal(writes, 1);
+});
+
 test("source URLs must point to a public post on their stated platform", () => {
   const source = (url: string, platform: SourceMessage["source"]["platform"] = "X") => safeSourceUrl({
     id: "sample", traderId: 1, source: { platform, preview: { url, writtenAt: "2026-12-09T00:00:00Z" } },

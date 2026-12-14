@@ -30,16 +30,15 @@ function parseRetryAfter(value: string | null): number | undefined {
 }
 
 export function createCentaurClient({
-  apiKey, fetcher = fetch, timeoutMs = 6000,
-}: { apiKey: string; fetcher?: typeof fetch; timeoutMs?: number }) {
-  async function request<T>(
+  apiKey, fetcher = fetch, timeoutMs = 6000, retries = 0, retryDelayMs = 250,
+}: { apiKey: string; fetcher?: typeof fetch; timeoutMs?: number; retries?: number; retryDelayMs?: number }) {
+  async function requestOnce<T>(
     path: string,
     schema: z.ZodType<T>,
     query?: Record<string, string>,
     body?: Record<string, unknown>,
     expectedStatus = 200,
   ): Promise<T> {
-    if (!apiKey.trim()) throw new CentaurError("access", undefined, "KEY_REQUIRED");
     const url = new URL(path, apiBase);
     url.search = new URLSearchParams(query).toString();
     const signal = AbortSignal.timeout(timeoutMs);
@@ -80,6 +79,28 @@ export function createCentaurClient({
     return result.data.data;
   }
 
+  async function request<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    query?: Record<string, string>,
+    body?: Record<string, unknown>,
+    expectedStatus = 200,
+    retryable = true,
+  ): Promise<T> {
+    if (!apiKey.trim()) throw new CentaurError("access", undefined, "KEY_REQUIRED");
+    const attempts = retryable ? Math.max(0, Math.floor(retries)) : 0;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await requestOnce(path, schema, query, body, expectedStatus);
+      } catch (error) {
+        const retry = error instanceof CentaurError
+          && (error.kind === "response" || (error.kind === "unavailable" && error.code !== "AUTHENTICATION_UNAVAILABLE"));
+        if (attempt >= attempts || !retry) throw error;
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+      }
+    }
+  }
+
   return {
     searchAssets: (search: string) => request("assets", assets, { search, limit: "12" }),
     getAssets: (ids: number[]) => request("assets", assets, { assetIds: ids.join(","), limit: String(ids.length) }),
@@ -104,7 +125,7 @@ export function createCentaurClient({
     getSmartMoney: () => request("signals/smart-money", smartMoney, { limit: "50" }),
     getCrowdFade: () => request("signals/crowd-fade", crowdFade, { limit: "50" }),
     sendFeedback: (feedback: { thesisId: number; rating: "up" | "down"; category?: "wrong_side" | "wrong_merge" | "off_topic" | "stale" | "other" }) =>
-      request("thesis-feedback", feedbackResult, undefined, feedback, 201),
+      request("thesis-feedback", feedbackResult, undefined, feedback, 201, false),
   };
 }
 

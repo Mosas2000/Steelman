@@ -1,5 +1,6 @@
 import "server-only";
 import { parseDataMode } from "../data-mode";
+import { createCentaurClient } from "../centaur/client";
 import { fixtureSource } from "./fixtures";
 import type { CaseSource } from "./card";
 import { createCoordinatedSource, type Observations } from "./coordinated-source";
@@ -27,7 +28,9 @@ export function getRuntime(): {
   const cacheEnabled = process.env.CENTAUR_CACHE_APPROVED === "true" && !!process.env.DATABASE_URL;
   const thesisCacheEnabled = cacheEnabled && process.env.CENTAUR_THESIS_CACHE_APPROVED === "true";
   if (live?.apiKey !== apiKey || live.cacheEnabled !== cacheEnabled || live.thesisCacheEnabled !== thesisCacheEnabled) {
-    live = { apiKey, cacheEnabled, thesisCacheEnabled, open: createCoordinatedSource(apiKey, cacheEnabled ? createPostgresCache(databaseQuery) : undefined, thesisCacheEnabled) };
+    live = { apiKey, cacheEnabled, thesisCacheEnabled,
+      open: createCoordinatedSource(apiKey, cacheEnabled ? createPostgresCache(databaseQuery) : undefined, thesisCacheEnabled,
+        createCentaurClient({ apiKey, retries: 1 })) };
   }
   return {
     mode,
