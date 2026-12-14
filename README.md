@@ -2,7 +2,7 @@
 
 Before taking a trade, can you explain the best recorded argument against it? Steelman finds that argument in [Centaur's thesis data](https://docs.centaur.io/guides/rest/theses), distinguishes the people who voiced it from those with a tracked position, and lets you record **Keep, Revise, or Pass**. It does not write a thesis, predict a price, or send an order.
 
-**Status:** The complete review flow runs locally without an account. Fixtures are synthetic and visibly labeled. Centaur has approved public share pages, backer-reason summaries, and recording for the challenge demo. Uncached live verification has passed locally for `XRP short` and the `4 / long` positioning-only fallback. Production deployment and a genuine feedback confirmation remain release checks.
+**Status:** The complete review flow runs locally without an account. Fixtures are synthetic and visibly labeled. Centaur has approved public share pages, backer-reason summaries, and recording for the challenge demo. The uncached public demo is live at [steelman-e87b.vercel.app](https://steelman-e87b.vercel.app/); the [XRP short case](https://steelman-e87b.vercel.app/case/3/short) and the [4 / long positioning-only fallback](https://steelman-e87b.vercel.app/case/4/long) were verified with real data, including a clean-browser share link and mobile layout. Feedback remains disabled until its database and signing gates are met.
 
 ## Start locally
 
@@ -103,7 +103,7 @@ CI runs the same gate from a clean checkout. Unit tests use synthetic data, stub
 | 0:30-1:10 | Select **See backers and reasons**. Compare the individual reasons, then open a permitted original post for the argument you want to check. Show the backer's holding status and scored vs sampled positions. |
 | 1:10-1:40 | Flip the same crux. Show which `wrongIf` weakens which argument. Pin one and privately record a decision. |
 | 1:40-2:10 | Open the copied case link in a private window: same public question, no private note. Show a verified positioning-only fallback. |
-| 2:10-2:40 | With authorization and a genuine user judgment, submit feedback once. Show the confirmation only if Centaur acknowledged it. Do not manufacture feedback for the recording. |
-| 2:40-3:00 | Show the data timestamps, sample limits and privacy rules. No predictions, realized-profit claims, or orders. |
+| 2:10-2:40 | Show the data timestamps and sample limits. State that feedback is implemented but disabled here because it needs a durable deduplication store; no vote was fabricated. |
+| 2:40-3:00 | Show the privacy rules and the no-cache, no-order boundary. No predictions, realized-profit claims, or trading actions. |
 
-Do not call the release live until the deployed URL, a real source-backed case, a real fallback, incognito sharing and authorized feedback have been checked. A fixture walkthrough or a successful build is not equivalent. The optional Telegram sentinel is not included; partner webhook entitlement has not been verified.
+The public review and share flow is live and verified. Feedback and the optional Telegram sentinel remain intentionally disabled; do not claim otherwise in the demo. Recheck the XRP case immediately before recording because Centaur refreshes theses daily, and warm the page once so the first request is not a cold start.
